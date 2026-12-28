@@ -27,6 +27,7 @@ const Trilha = (() => {
       for (const [mx, my, t, f] of morros) { const dx = (x - mx * w) / (t * r), dy = (y - my * h) / (t * r * .72); v += f * Math.exp(-(dx * dx + dy * dy) * 1.6); }
       return v;
     };
+    const [cor, f1, f2] = getComputedStyle(cv).getPropertyValue('--relevo').trim().split('/'); // cor e força das linhas vêm do tema
     const nx = Math.ceil(w / s) + 1, ny = Math.ceil(h / s) + 1, z = [];
     for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) z.push(alt(i * s, j * s));
     for (let n = 0; n < 17; n++) {
@@ -39,7 +40,7 @@ const Trilha = (() => {
         m(a, b, X, Y, X + s, Y); m(b, c, X + s, Y, X + s, Y + s); m(c, d, X + s, Y + s, X, Y + s); m(d, a, X, Y + s, X, Y);
         for (let k = 0; k + 3 < q.length; k += 4) { g.moveTo(q[k], q[k + 1]); g.lineTo(q[k + 2], q[k + 3]); }
       }
-      g.strokeStyle = `rgba(255,255,255,${forte ? .105 : .05})`; g.lineWidth = forte ? 1 : .8; g.stroke();
+      g.strokeStyle = `rgba(${cor},${forte ? f1 : f2})`; g.lineWidth = forte ? 1 : .8; g.stroke();
     }
   }
 
@@ -79,13 +80,15 @@ const Trilha = (() => {
         + m.marcos.map(x => `<strong>${x}</strong>`).join('') + `</span></button>`;
     }).join('');
     const perto = ph ? P.reduce((b, p, i) => Math.hypot(p.x - ph.x, p.y - ph.y) < b.d ? { d: Math.hypot(p.x - ph.x, p.y - ph.y), i } : b, { d: 1e9, i: 0 }).i : 0;
+    const velho = el.querySelector('canvas'), marca = [W, H, document.documentElement.dataset.tema].join();
     el.style.height = H + 'px';
     el.innerHTML = `<canvas aria-hidden="true"></canvas><svg class="estrada" width="${W}" height="${H}" aria-hidden="true">`
       + `<path d="${d}" class="borda"/><path d="${d}" class="pista"/><path d="${d}" class="eixo"/>`
       + (lh ? `<path d="${d}" class="andou" stroke-dasharray="${lh} ${total}" ${animar ? `style="--l:${lh}"` : ''}/>` : '') + `</svg>${est}`
       + (ph ? `<div class="hoje ${lado(perto) === 'baixo' ? 'cima' : lado(perto) === 'cima' ? 'baixo' : ph.x > 73 ? 'esq' : 'dir'}" style="left:${ph.x}px;top:${ph.y}px"><i></i><span>${pe ? 'Hoje' : hojeTxt}</span></div>` : '');
     if (animar) el.querySelector('.andou')?.classList.add('anima');
-    relevo(el.querySelector('canvas'), W, H);
+    const cv = el.querySelector('canvas');
+    if (velho?.dataset.m === marca) cv.replaceWith(velho); else { cv.dataset.m = marca; relevo(cv, W, H); } // só redesenha o fundo se mudou tamanho ou tema
   }
   return { desenhar };
 })();
