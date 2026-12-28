@@ -65,6 +65,7 @@ input[type=checkbox]{appearance:none;width:20px;height:20px;margin:1px 0 0;borde
 /* agora */
 .agora,.guia{padding:44px var(--g) 0}.agora>h2,.contrato h2,.eco h2,.hs h2{font-weight:400;font-size:24px;letter-spacing:-.015em;line-height:1.2}
 .cartoes{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr));gap:14px;margin-top:18px}
+.cartoes:has(>:nth-child(5):last-child){grid-template-columns:repeat(5,minmax(0,1fr))}@media(max-width:1500px){.cartoes:has(>:nth-child(5):last-child){grid-template-columns:repeat(3,minmax(0,1fr))}}@media(max-width:1000px){.cartoes:has(>:nth-child(5):last-child){grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr))}}
 .cartoes article{background:var(--p1);border:1px solid var(--l);border-radius:16px;padding:18px 18px 10px}.cartoes article.perto{border-color:#6b5636}.cartoes article.tarde{border-color:#7a4636}
 .cartoes header{display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:0 4px 8px}.cartoes h3{font-weight:500;font-size:16px}.cartoes header span{font-size:13px;color:var(--t2)}.perto header span{color:var(--o2)}.tarde header span{color:var(--r)}
 .mini{display:flex;align-items:center;gap:6px;padding:7px 0;border-top:1px solid var(--l)}.mini>button:nth-child(2){flex:1;display:grid;gap:1px;padding:4px 0}.mini b{font-weight:500;line-height:1.35}.mini small{color:var(--t3)}.mini button:hover b,.abre:hover b{color:var(--o2)}
