@@ -63,6 +63,7 @@ input[type=checkbox]{appearance:none;width:20px;height:20px;margin:1px 0 0;borde
 .hoje span{position:absolute;white-space:nowrap;transform:translateX(-50%);background:var(--o);color:#0a0a0a;font-weight:600;font-size:12.5px;padding:3px 10px;border-radius:99px}.hoje.baixo span{top:20px}.hoje.cima span{bottom:20px}.hoje.esq span,.hoje.dir span{top:-12px;transform:none}.hoje.dir span{left:18px}.hoje.esq span{right:18px}
 
 /* agora */
+.so{display:inline-block;margin-top:14px;padding:3px 11px;border:1px solid var(--l2);border-radius:99px;color:var(--t2);font-size:13px;line-height:1.5}.cons a{position:relative}.cons .so{position:absolute;top:38px;right:28px;margin:0}
 .agora,.guia{padding:44px var(--g) 0}.agora>h2,.contrato h2,.eco h2,.hs h2{font-weight:400;font-size:24px;letter-spacing:-.015em;line-height:1.2}
 .cartoes{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr));gap:14px;margin-top:18px}
 .cartoes:has(>:nth-child(5):last-child){grid-template-columns:repeat(5,minmax(0,1fr))}@media(max-width:1500px){.cartoes:has(>:nth-child(5):last-child){grid-template-columns:repeat(3,minmax(0,1fr))}}@media(max-width:1000px){.cartoes:has(>:nth-child(5):last-child){grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr))}}

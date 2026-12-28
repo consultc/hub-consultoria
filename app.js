@@ -9,6 +9,8 @@ const guarda = { ler: k => { try { return localStorage.getItem('hub.' + k); } ca
 const ST = { fazer: 'A fazer', andamento: 'Em andamento', conferencia: 'Em conferência', entregue: 'Entregue' };
 const PERFIL = { admin: 'Administrador', equipe: 'Equipe', leitura: 'Só vê e comenta' };
 const CAMPO = { titulo: 'o nome', status: 'a situação', prazo: 'o prazo', turno: 'o período', resp: 'os responsáveis', setor: 'o setor', frente: 'a frente', entrega: 'a entrega', valor: 'o ganho para a empresa', notas: 'as anotações', link: 'o link', passos: 'os passos', dep: 'a ordem', economia: 'a economia', arquivada: 'arquivada' };
+const soCons = c => c.escopo === 'consultoria'; // a contabilidade é de outro escritório
+const ESCOPO = [['', 'Contabilidade e consultoria'], ['consultoria', 'Só consultoria']];
 const mesAno = k => `${nomeMes(k)} de ${k.slice(0, 4)}`;
 const MES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
 const DIA = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado'];
@@ -129,6 +131,7 @@ function salvar(id, novo, op = {}) {
 }
 function legivel(k, v) {
   if (v && k === 'periodo') return `${mesAno(v.inicio)} a ${mesAno(v.fim)}`;
+  if (k === 'escopo') return v ? 'só consultoria' : 'contabilidade e consultoria';
   if (k === 'previsto') return v?.classificacao_mes ? `${reais(v.classificacao_mes)} por mês desde ${mesAno(v.classificacao_desde)}` : 'sem previsão';
   if (v?.length && k === 'marcos') return v.map(m => `${m.titulo} ${dataBr(m.data)}`).join(', ');
   if (v?.length && (k === 'setores' || k === 'frentes')) return v.join(', ');
@@ -147,8 +150,8 @@ function frase(h, simples) {
     case 'usuario': return `${q} ${e(h.depois)}: ${T}.`;
     case 'valores': return `${q} mudou os valores fechados.`;
     case 'guia': return `${q} mudou o roteiro de ${nomeMes(h.titulo)}.`;
-    case 'nome': case 'sub': case 'periodo': case 'setores': case 'frentes': case 'marcos': case 'previsto':
-      return `${q} mudou ${{ nome: 'o nome do cliente', sub: 'a descrição do cliente', periodo: 'o período da consultoria', setores: 'os setores', frentes: 'as frentes', marcos: 'os marcos da trilha', previsto: 'a previsão de economia' }[h.campo]}: ${L(h.campo, h.antes)} para ${L(h.campo, h.depois)}.`;
+    case 'nome': case 'sub': case 'escopo': case 'periodo': case 'setores': case 'frentes': case 'marcos': case 'previsto':
+      return `${q} mudou ${{ nome: 'o nome do cliente', sub: 'a descrição do cliente', escopo: 'o que o cliente contratou', periodo: 'o período da consultoria', setores: 'os setores', frentes: 'as frentes', marcos: 'os marcos da trilha', previsto: 'a previsão de economia' }[h.campo]}: ${L(h.campo, h.antes)} para ${L(h.campo, h.depois)}.`;
     case 'arquivada': return `${q} ${h.depois ? 'arquivou' : 'trouxe de volta'} ${T}.`;
     case 'status': return `${q} passou ${T} para ${L('status', h.depois)}.`;
     case 'passos': { const a = (h.antes || []).filter(p => p.f).length, d = (h.depois || []).filter(p => p.f).length; return d > a ? `${q} concluiu um passo de ${T} (${d} de ${h.depois.length}).` : `${q} mudou os passos de ${T}.`; }
@@ -323,7 +326,7 @@ function vTrilha(el, c) {
   if (!mesma) el.innerHTML = '<section class="mapa"><div class="desenho"></div><div class="tit"></div><dl class="nums"></dl><div class="aj"></div></section><section class="agora"></section><section class="guia"></section>';
   $('.mapa', el).dataset.c = c.id;
   Trilha.desenhar($('.desenho', el), ms, E.mes, posHoje(c), `Hoje, ${ddmm(hoje())}`, E.animar); E.animar = false;
-  $('.tit', el).innerHTML = `<h1>${esc(c.nome)}</h1><p>${esc(c.sub || '')}</p>`;
+  $('.tit', el).innerHTML = `<h1>${esc(c.nome)}</h1><p>${esc(c.sub || '')}</p>${soCons(c) ? '<span class="so">Só consultoria</span>' : ''}`;
   $('.aj', el).innerHTML = admin() ? `<button class="bt leve" data-a="ajustes" data-id="cliente" aria-label="Ajustar esta consultoria">${ic('ajuste')}<span>Ajustar</span></button>` : '';
   $('.nums', el).innerHTML = `<div><dt>Entregas feitas</dt><dd>${feitas}<small> de ${pr.length}</small></dd></div><div><dt>Economia confirmada</dt><dd>${curto(eco)}</dd></div>${marco ? `<div title="${esc(marco.texto)}"><dt>${esc(marco.titulo)} em</dt><dd>${difDias(hoje(), marco.data)}<small> dias</small></dd></div>` : ''}`;
   $('.agora', el).innerHTML = blocoAgora(tds);
@@ -420,7 +423,9 @@ function vResultado(el, c) {
   let h = '<header class="cab"><h1>Resultado</h1></header>';
   if (v) {
     const tot = (v.contabilidade || 0) + (v.consultoria || 0);
-    h += `<section class="contrato"><header><h2>Valores fechados</h2>${admin() ? `<button class="bt leve" data-a="editarValores">${ic('lapis')}Editar</button>` : ''}</header><div class="tres"><div><span>Contabilidade</span><b>${reais(v.contabilidade)}</b><small>por mês</small></div><div class="oc"><span>Consultoria Canella + Axia</span><b>${reais(v.consultoria)}</b><small>por mês${v.consultoria_desde ? `, a partir de ${nomeMes(v.consultoria_desde)} de ${v.consultoria_desde.slice(0, 4)}` : ''}</small></div><div><span>Total</span><b>${reais(tot)}</b><small>por mês</small></div></div>`
+    const topo = `<section class="contrato"><header><h2>Valores fechados</h2>${admin() ? `<button class="bt leve" data-a="editarValores">${ic('lapis')}Editar</button>` : ''}</header>`;
+    if (soCons(c)) h += topo + (v.consultoria ? `<div class="tres"><div class="oc"><span>Consultoria</span><b>${reais(v.consultoria)}</b><small>por mês${v.consultoria_desde ? `, a partir de ${mesAno(v.consultoria_desde)}` : ''}</small></div><div><span>Até ${mesAno(c.fim)}</span><b>${reais(v.consultoria * mesesCobr)}</b><small>em ${mesesCobr} meses</small></div></div>` : '<p>O valor da consultoria ainda não foi preenchido.</p>') + `<p>${v.obs ? tx(v.obs) + ' ' : ''}A contabilidade desta empresa é de outro escritório.</p></section>`;
+    else h += topo + `<div class="tres"><div><span>Contabilidade</span><b>${reais(v.contabilidade)}</b><small>por mês</small></div><div class="oc"><span>Consultoria Canella + Axia</span><b>${reais(v.consultoria)}</b><small>por mês${v.consultoria_desde ? `, a partir de ${nomeMes(v.consultoria_desde)} de ${v.consultoria_desde.slice(0, 4)}` : ''}</small></div><div><span>Total</span><b>${reais(tot)}</b><small>por mês</small></div></div>`
       + (tot ? `<div class="faixa" aria-hidden="true"><i style="flex:${v.contabilidade || 0}"></i><i class="oc" style="flex:${v.consultoria || 0}"></i></div>` : '') + `<p>${v.obs ? tx(v.obs) + ' ' : ''}${v.consultoria && v.consultoria_desde ? `Até ${nomeMes(c.fim)} de ${c.fim.slice(0, 4)}, a consultoria soma ${reais(v.consultoria * mesesCobr)} em ${mesesCobr} meses.` : ''}</p></section>`;
   }
   const max = Math.max(p.classificacao_mes || 0, ...Object.values(conf), 1000) * 1.12, extra = (p.classificacao_mes || 0) - (p.comum_mes || 0);
@@ -460,7 +465,7 @@ function vConsultorias(el) {
   const cs = [...E.cons.values()].filter(c => !c.arquivada).sort((a, b) => a.nome.localeCompare(b.nome)), arq = [...E.cons.values()].filter(c => c.arquivada);
   el.innerHTML = `<header class="cab"><h1>Consultorias</h1>${admin() ? `<button class="bt forte" data-a="novaCons">${ic('mais')}Nova consultoria</button>` : ''}</header><div class="cons">${cs.map(c => {
     const ts = [...E.tar.values()].filter(t => t.c === c.id && !t.arquivada), pr = ts.filter(t => t.tipo !== 'constante'), f = pr.filter(t => t.status === 'entregue').length, at = ts.filter(atrasada).length, px = pr.filter(t => t.status !== 'entregue').sort(ordem)[0], v = c.valores;
-    return `<a href="#/${c.id}/trilha"><h2>${esc(c.nome)}</h2><p>${esc(c.sub || '')}</p><span class="prog"><i style="width:${pr.length ? 100 * f / pr.length : 0}%"></i></span><dl><div><dt>Entregas</dt><dd>${f} de ${pr.length}</dd></div><div><dt>Atrasadas</dt><dd class="${at ? 'ruim' : ''}">${at}</dd></div>${v ? `<div><dt>Consultoria</dt><dd>${reais(v.consultoria)}</dd></div><div><dt>Contabilidade</dt><dd>${reais(v.contabilidade)}</dd></div>` : ''}</dl>${px ? `<small>Próxima: ${esc(px.titulo)}, ${quando(px)}</small>` : ''}</a>`;
+    return `<a href="#/${c.id}/trilha"><h2>${esc(c.nome)}</h2><p>${esc(c.sub || '')}${soCons(c) ? '<span class="so">Só consultoria</span>' : ''}</p><span class="prog"><i style="width:${pr.length ? 100 * f / pr.length : 0}%"></i></span><dl><div><dt>Entregas</dt><dd>${f} de ${pr.length}</dd></div><div><dt>Atrasadas</dt><dd class="${at ? 'ruim' : ''}">${at}</dd></div>${v ? `<div><dt>Consultoria</dt><dd>${soCons(c) && !v.consultoria ? 'a preencher' : reais(v.consultoria)}</dd></div>${soCons(c) ? '' : `<div><dt>Contabilidade</dt><dd>${reais(v.contabilidade)}</dd></div>`}` : ''}</dl>${px ? `<small>Próxima: ${esc(px.titulo)}, ${quando(px)}</small>` : ''}</a>`;
   }).join('')}</div>${arq.length && admin() ? `<h2 class="sub">Arquivadas</h2><div class="linhas">${arq.map(c => `<div class="linha arqv"><b>${esc(c.nome)}</b><button class="lig" data-a="volta" data-id="${c.id}">Trazer de volta</button></div>`).join('')}</div>` : ''}`;
 }
 
@@ -524,7 +529,7 @@ async function copiar(t, msg) { try { await navigator.clipboard.writeText(t); av
 const mostrarConvite = (nome, link) => janela(`<h2>Convite de ${esc(nome)}</h2><p>Mande este link só para ${esc(nome)}. A pessoa abre, cria a própria senha e entra. Vale 7 dias e funciona uma vez.</p>${campo('Link do convite', `<textarea id="linkc" rows="3" readonly>${esc(link)}</textarea>`)}<div class="botoes"><button type="button" class="bt" data-a="fechar">Fechar</button><button type="button" class="bt forte" data-a="copiar" data-txt="${esc(link)}" autofocus>${ic('copia')}Copiar o link</button></div>`);
 const formPessoa = u => `${campo('Nome', `<input name="nome" id="u-nome" value="${esc(u?.nome || '')}" required ${u ? '' : 'autofocus'}>`)}${u ? '' : campo('Usuário para entrar', '<input name="login" id="u-login" autocapitalize="none" spellcheck="false" required>', 'Letras minúsculas, sem espaço. Exemplo: ana.silva')}<div class="dupla">${campo('Setor', `<select name="setor" id="u-setor">${opcoes([['', 'Sem setor'], ...[...new Set([...[...E.cons.values()].flatMap(c => c.setores), u?.setor].filter(Boolean))].map(s => [s, s])], u?.setor || '')}</select>`)}${campo('Acesso', `<select name="perfil" id="u-perfil">${opcoes(Object.entries(PERFIL), u?.perfil || 'equipe')}</select>`)}</div><label class="marca-op"><input type="checkbox" name="valores" ${u?.valores ? 'checked' : ''}><span>Pode ver os valores fechados</span></label>`;
 const numCampo = (n, r, v) => campo(r, `<input name="${n}" id="v-${n}" inputmode="decimal" value="${v ? Number(v).toLocaleString('pt-BR', { minimumFractionDigits: 2 }) : ''}" placeholder="0,00">`);
-const leValores = d => { const v = { contabilidade: numero(d.contabilidade), consultoria: numero(d.consultoria), consultoria_desde: d.consultoria_desde || '', fechado_em: d.fechado_em || '', obs: d.obs || '' }; if (Number.isNaN(v.contabilidade) || Number.isNaN(v.consultoria)) throw { aviso: 'Confira os valores digitados.' }; return v; };
+const leValores = d => { const v = { contabilidade: numero(d.contabilidade || ''), consultoria: numero(d.consultoria), consultoria_desde: d.consultoria_desde || '', fechado_em: d.fechado_em || '', obs: d.obs || '' }; if (Number.isNaN(v.contabilidade) || Number.isNaN(v.consultoria)) throw { aviso: 'Confira os valores digitados.' }; return v; };
 const linhasT = ls => (ls || []).map(x => x.t).join('\n');
 
 const AC = {
@@ -563,8 +568,8 @@ const AC = {
       async d => { await consSalvar(E.c, { mes: { id: k, tema: d.tema, frase: d.frase, foco: volta(d.foco, g.foco), atencao: volta(d.atencao, g.atencao), pergunta: d.pergunta } }, true); return true; }, true);
   },
   editarValores: () => {
-    const v = E.cons.get(E.c).valores;
-    janela(`<h2>Valores fechados</h2><div class="dupla">${numCampo('contabilidade', 'Contabilidade por mês', v.contabilidade)}${numCampo('consultoria', 'Consultoria por mês', v.consultoria)}</div><div class="dupla">${campo('Consultoria começa em', `<input type="month" name="consultoria_desde" id="v-desde" value="${esc(v.consultoria_desde || '')}">`)}${campo('Fechado em', `<input type="date" name="fechado_em" id="v-fech" value="${esc(v.fechado_em || '')}">`)}</div>${campo('Observação', `<textarea name="obs" id="v-obs" rows="2" maxlength="300">${esc(v.obs || '')}</textarea>`)}<div class="botoes"><button type="button" class="bt" data-a="fechar">Cancelar</button><button class="bt forte">Salvar valores</button></div>`,
+    const c = E.cons.get(E.c), v = c.valores;
+    janela(`<h2>Valores fechados</h2>${soCons(c) ? numCampo('consultoria', 'Consultoria por mês', v.consultoria) : `<div class="dupla">${numCampo('contabilidade', 'Contabilidade por mês', v.contabilidade)}${numCampo('consultoria', 'Consultoria por mês', v.consultoria)}</div>`}<div class="dupla">${campo('Consultoria começa em', `<input type="month" name="consultoria_desde" id="v-desde" value="${esc(v.consultoria_desde || '')}">`)}${campo('Fechado em', `<input type="date" name="fechado_em" id="v-fech" value="${esc(v.fechado_em || '')}">`)}</div>${campo('Observação', `<textarea name="obs" id="v-obs" rows="2" maxlength="300">${esc(v.obs || '')}</textarea>`)}<div class="botoes"><button type="button" class="bt" data-a="fechar">Cancelar</button><button class="bt forte">Salvar valores</button></div>`,
       async d => { await consSalvar(E.c, { valores: leValores(d) }, true); return true; });
   },
   ajustes: b => {
@@ -572,7 +577,7 @@ const AC = {
     const usa = (campo, s) => ativas().filter(t => t[campo] === s).length, parte = (k, h) => `<section data-parte="${k}" ${k === ini ? '' : 'hidden'}>${h}</section>`;
     const lista = (tipo, campo, ls, um) => `<div class="lis" data-tipo="${tipo}">${ls.map(s => linhaItem(s, usa(campo, s), um)).join('')}</div><button type="button" class="bt leve" data-a="maisItem" data-id="${tipo}">${ic('mais')}Acrescentar ${um}</button>`;
     janela(`<h2>Ajustar ${esc(c.nome)}</h2><div class="troca" role="group" aria-label="O que ajustar">${Object.entries(reg).map(([k, r]) => `<button type="button" data-a="parte" data-id="${k}" aria-pressed="${k === ini}">${r}</button>`).join('')}</div>`
-      + parte('cliente', `${campo('Nome do cliente', `<input name="nome" id="a-nome" maxlength="160" value="${esc(c.nome)}">`)}${campo('Descrição curta', `<input name="sub" id="a-sub" maxlength="160" value="${esc(c.sub || '')}">`)}<div class="dupla">${campo('Começa em', `<input type="month" name="inicio" id="a-ini" value="${c.inicio}">`)}${campo('Termina em', `<input type="month" name="fim" id="a-fim" value="${c.fim}">`)}</div><p class="nota">Mudar o período não mexe no prazo das tarefas. O máximo é 18 meses.</p><button type="button" class="bt leve" data-a="arquivaCons">${ic('lixo')}Arquivar consultoria</button>`)
+      + parte('cliente', `${campo('Nome do cliente', `<input name="nome" id="a-nome" maxlength="160" value="${esc(c.nome)}">`)}${campo('Descrição curta', `<input name="sub" id="a-sub" maxlength="160" value="${esc(c.sub || '')}">`)}${campo('O que o cliente contratou', `<select name="escopo" id="a-escopo">${opcoes(ESCOPO, c.escopo || '')}</select>`)}<div class="dupla">${campo('Começa em', `<input type="month" name="inicio" id="a-ini" value="${c.inicio}">`)}${campo('Termina em', `<input type="month" name="fim" id="a-fim" value="${c.fim}">`)}</div><p class="nota">Mudar o período não mexe no prazo das tarefas. O máximo é 18 meses.</p><button type="button" class="bt leve" data-a="arquivaCons">${ic('lixo')}Arquivar consultoria</button>`)
       + parte('marcos', `<p class="nota">Datas que aparecem na trilha. O próximo marco também vira a contagem de dias.</p><div class="lis" data-tipo="marcos">${(c.marcos || []).map(linhaMarco).join('')}</div><button type="button" class="bt leve" data-a="maisItem" data-id="marcos">${ic('mais')}Acrescentar marco</button>`)
       + parte('setores', `<p class="nota">Ao mudar o nome, as tarefas do setor mudam junto. Só dá para tirar um setor sem tarefas.</p>${lista('setores', 'setor', c.setores, 'setor')}`)
       + parte('frentes', `<p class="nota">São os grupos do cronograma. Ao mudar o nome, as tarefas mudam junto. Só dá para tirar uma frente sem tarefas.</p>${lista('frentes', 'frente', c.frentes, 'frente')}`)
@@ -581,6 +586,7 @@ const AC = {
       const mud = {}, dif = (x, y) => JSON.stringify(x) !== JSON.stringify(y), itens = t => $$(`[data-tipo=${t}] .li`, f);
       if (d.nome.trim() !== c.nome) mud.nome = d.nome.trim();
       if (d.sub.trim() !== (c.sub || '')) mud.sub = d.sub.trim();
+      if (d.escopo !== (c.escopo || '')) mud.escopo = d.escopo;
       if (d.inicio !== c.inicio || d.fim !== c.fim) mud.periodo = { inicio: d.inicio, fim: d.fim };
       for (const k of ['setores', 'frentes']) {
         const ls = itens(k).map(l => ({ de: l.dataset.de || null, nome: $('input', l).value.trim() })).filter(x => x.de || x.nome);
@@ -617,9 +623,9 @@ const AC = {
   },
   novaCons: () => {
     const cs = [...E.cons.values()].filter(c => !c.arquivada);
-    janela(`<h2>Nova consultoria</h2>${campo('Nome do cliente', '<input name="nome" id="c-nome" maxlength="160" required autofocus>')}${campo('Descrição curta', '<input name="sub" id="c-sub" maxlength="160">')}<div class="dupla">${campo('Começa em', `<input type="month" name="inicio" id="c-ini" value="${somaMes(hoje().slice(0, 7), 1)}" required>`)}${campo('Roteiro', `<select name="modelo" id="c-mod">${opcoes([...cs.map(c => [c.id, `Copiar de ${c.nome}`]), ['', 'Começar vazio']])}</select>`, 'A cópia leva as tarefas de rotina com as datas ajustadas e deixa de fora o que é só daquele cliente.')}</div><div class="dupla">${numCampo('contabilidade', 'Contabilidade por mês')}${numCampo('consultoria', 'Consultoria por mês')}</div><div class="botoes"><button type="button" class="bt" data-a="fechar">Cancelar</button><button class="bt forte">Criar consultoria</button></div>`, async d => {
+    janela(`<h2>Nova consultoria</h2>${campo('Nome do cliente', '<input name="nome" id="c-nome" maxlength="160" required autofocus>')}${campo('Descrição curta', '<input name="sub" id="c-sub" maxlength="160">')}<div class="dupla">${campo('Começa em', `<input type="month" name="inicio" id="c-ini" value="${somaMes(hoje().slice(0, 7), 1)}" required>`)}${campo('Roteiro', `<select name="modelo" id="c-mod">${opcoes([...cs.map(c => [c.id, `Copiar de ${c.nome}`]), ['', 'Começar vazio']])}</select>`, 'A cópia leva as tarefas de rotina com as datas ajustadas e deixa de fora o que é só daquele cliente.')}</div>${campo('O que o cliente contratou', `<select name="escopo" id="c-escopo">${opcoes(ESCOPO, '')}</select>`)}<div class="dupla">${numCampo('contabilidade', 'Contabilidade por mês')}${numCampo('consultoria', 'Consultoria por mês')}</div><div class="botoes"><button type="button" class="bt" data-a="fechar">Cancelar</button><button class="bt forte">Criar consultoria</button></div>`, async d => {
       if (!d.nome.trim()) throw { aviso: 'Escreva o nome do cliente.' };
-      const r = await enviar(() => api('consultoriaCriar', { nome: d.nome, sub: d.sub, inicio: d.inicio, modelo: d.modelo, valores: { ...leValores(d), consultoria_desde: d.inicio } }));
+      const r = await enviar(() => api('consultoriaCriar', { nome: d.nome, sub: d.sub, inicio: d.inicio, modelo: d.modelo, escopo: d.escopo, valores: { ...leValores(d), consultoria_desde: d.inicio } }));
       juntar(r); location.hash = `#/${r.id}/trilha`; return true;
     });
   },
