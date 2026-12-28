@@ -9,6 +9,7 @@ const guarda = { ler: k => { try { return localStorage.getItem('hub.' + k); } ca
 const ST = { fazer: 'A fazer', andamento: 'Em andamento', conferencia: 'Em conferência', entregue: 'Entregue' };
 const PERFIL = { admin: 'Administrador', equipe: 'Equipe', leitura: 'Só vê e comenta' };
 const CAMPO = { titulo: 'o nome', status: 'a situação', prazo: 'o prazo', turno: 'o período', resp: 'os responsáveis', setor: 'o setor', frente: 'a frente', entrega: 'a entrega', valor: 'o ganho para a empresa', notas: 'as anotações', link: 'o link', passos: 'os passos', dep: 'a ordem', economia: 'a economia', arquivada: 'arquivada' };
+const mesAno = k => `${nomeMes(k)} de ${k.slice(0, 4)}`;
 const MES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
 const DIA = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado'];
 const AXIA = '<svg class="axia" viewBox="390 230 180 61" fill="none" stroke="currentColor" stroke-width="3.4" role="img" aria-label="Axia"><path d="M394.43 290.58 415.76 237.25 437.09 290.58"/><path d="M448.32 237.25 489.22 290.58M489.22 237.25 448.32 290.58"/><path d="M504.89 237.25V290.58"/><path d="M522.47 290.58 543.8 237.25 565.13 290.58"/></svg>';
@@ -127,6 +128,10 @@ function salvar(id, novo, op = {}) {
   });
 }
 function legivel(k, v) {
+  if (v && k === 'periodo') return `${mesAno(v.inicio)} a ${mesAno(v.fim)}`;
+  if (k === 'previsto') return v?.classificacao_mes ? `${reais(v.classificacao_mes)} por mês desde ${mesAno(v.classificacao_desde)}` : 'sem previsão';
+  if (v?.length && k === 'marcos') return v.map(m => `${m.titulo} ${dataBr(m.data)}`).join(', ');
+  if (v?.length && (k === 'setores' || k === 'frentes')) return v.join(', ');
   if (v === null || v === undefined || v === '' || (Array.isArray(v) && !v.length)) return 'vazio';
   if (k === 'prazo') return dataBr(v); if (k === 'status') return ST[v] || v; if (k === 'turno') return v === 'manha' ? 'de manhã' : 'à tarde';
   if (k === 'resp') return v.map(x => E.us.get(x)?.nome || '?').join(', '); if (k === 'economia') return reais(v);
@@ -142,7 +147,8 @@ function frase(h, simples) {
     case 'usuario': return `${q} ${e(h.depois)}: ${T}.`;
     case 'valores': return `${q} mudou os valores fechados.`;
     case 'guia': return `${q} mudou o roteiro de ${nomeMes(h.titulo)}.`;
-    case 'nome': case 'sub': return `${q} mudou o nome da consultoria.`;
+    case 'nome': case 'sub': case 'periodo': case 'setores': case 'frentes': case 'marcos': case 'previsto':
+      return `${q} mudou ${{ nome: 'o nome do cliente', sub: 'a descrição do cliente', periodo: 'o período da consultoria', setores: 'os setores', frentes: 'as frentes', marcos: 'os marcos da trilha', previsto: 'a previsão de economia' }[h.campo]}: ${L(h.campo, h.antes)} para ${L(h.campo, h.depois)}.`;
     case 'arquivada': return `${q} ${h.depois ? 'arquivou' : 'trouxe de volta'} ${T}.`;
     case 'status': return `${q} passou ${T} para ${L('status', h.depois)}.`;
     case 'passos': { const a = (h.antes || []).filter(p => p.f).length, d = (h.depois || []).filter(p => p.f).length; return d > a ? `${q} concluiu um passo de ${T} (${d} de ${h.depois.length}).` : `${q} mudou os passos de ${T}.`; }
@@ -157,7 +163,7 @@ function frase(h, simples) {
 const losango = (st, tarde) => `<svg class="gl ${st}${tarde ? ' tarde' : ''}" viewBox="0 0 24 24" aria-hidden="true"><path class="c" d="M12 2.5 21.5 12 12 21.5 2.5 12Z"/>${st === 'andamento' ? '<path class="m" d="M2.5 12h19L12 21.5Z"/>' : st === 'conferencia' ? '<path class="m" d="M12 7.5 16.5 12 12 16.5 7.5 12Z"/>' : st === 'entregue' ? '<path class="v" d="m8.2 12.2 2.7 2.6 5-5.2"/>' : ''}</svg>`;
 const IC = {
   sino: '<path d="M6 9a6 6 0 0 1 12 0c0 6 2 7 2 7H4s2-1 2-7M10 20a2 2 0 0 0 4 0"/>', x: '<path d="M5 5l14 14M19 5 5 19"/>', mais: '<path d="M12 5v14M5 12h14"/>', lapis: '<path d="M4 20l1-4L16 5l3 3L8 19zM14 7l3 3"/>',
-  fala: '<path d="M4 5h16v11H10l-5 4v-4H4z"/>', trava: '<path d="M7 11V8a5 5 0 0 1 10 0v3M5 11h14v9H5z"/>', fora: '<path d="M14 4h6v6M20 4l-9 9M18 14v6H4V6h6"/>', seta: '<path d="M5 12h14M13 6l6 6-6 6"/>', lixo: '<path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"/>', copia: '<path d="M8 8h12v12H8zM16 8V4H4v12h4"/>', gente: '<path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM4 21c0-5 4-7 8-7s8 2 8 7"/>',
+  fala: '<path d="M4 5h16v11H10l-5 4v-4H4z"/>', trava: '<path d="M7 11V8a5 5 0 0 1 10 0v3M5 11h14v9H5z"/>', fora: '<path d="M14 4h6v6M20 4l-9 9M18 14v6H4V6h6"/>', seta: '<path d="M5 12h14M13 6l6 6-6 6"/>', lixo: '<path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"/>', copia: '<path d="M8 8h12v12H8zM16 8V4H4v12h4"/>', ajuste: '<path d="M4 7h8M18 7h2M4 17h2M12 17h8"/><circle cx="15" cy="7" r="3"/><circle cx="9" cy="17" r="3"/>', gente: '<path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM4 21c0-5 4-7 8-7s8 2 8 7"/>',
 };
 const ic = n => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${IC[n]}</svg>`;
 const iniciais = n => { const p = n.trim().split(/\s+/); return (p[0][0] + (p.length > 1 ? p[p.length - 1][0] : p[0][1] || '')).toUpperCase(); };
@@ -251,13 +257,14 @@ function rota() {
   const vivas = [...E.cons.values()].filter(c => !c.arquivada);
   if (p[0] === 'equipe' || p[0] === 'consultorias') { E.aba = p[0]; E.c = E.c || vivas[0]?.id || null; E.tarefa = null; return desenhar(); }
   const ant = E.c;
-  E.c = E.cons.has(p[0]) ? p[0] : E.cons.has(guarda.ler('c')) ? guarda.ler('c') : vivas[0]?.id || null;
+  E.c = E.cons.has(p[0]) ? p[0] : vivas.some(c => c.id === guarda.ler('c')) ? guarda.ler('c') : vivas[0]?.id || null;
   if (!E.c) { E.aba = 'consultorias'; return desenhar(); }
   if (ant !== E.c) { E.f = { mes: '', setor: '', resp: '', busca: '' }; E.mes = null; E.animar = true; }
   guarda.por('c', E.c);
   E.aba = ABAS.some(a => a[0] === p[1]) ? p[1] : 'trilha';
-  const c = E.cons.get(E.c), h = hoje().slice(0, 7);
-  E.mes = p[2] >= c.inicio && p[2] <= c.fim ? p[2] : E.mes || (h < c.inicio ? c.inicio : h > c.fim ? c.fim : h);
+  const c = E.cons.get(E.c), h = hoje().slice(0, 7), [ini, fim] = limites(c);
+  if (E.mes && (E.mes < ini || E.mes > fim)) E.mes = null;
+  E.mes = p[2] >= ini && p[2] <= fim ? p[2] : E.mes || (h < ini ? ini : h > fim ? fim : h);
   const era = E.tarefa; E.tarefa = E.tar.has(p[3]) ? p[3] : null;
   if (era !== E.tarefa) E.proximas = null;
   desenhar();
@@ -299,17 +306,25 @@ function resumoMes(k) {
   const ts = doMes(k), pr = ts.filter(t => t.tipo !== 'constante');
   return { ts, total: pr.length, feitas: pr.filter(t => t.status === 'entregue').length, atraso: ts.filter(atrasada).length };
 }
-const mesesDe = c => { const r = []; for (let k = c.inicio; k <= c.fim; k = somaMes(k, 1)) r.push(k); return r; };
+// tarefa com prazo fora do período estica a trilha, para nunca ficar escondida (até 18 meses)
+function limites(c) {
+  let a = c.inicio, z = c.fim;
+  for (const t of E.tar.values()) if (t.c === c.id && !t.arquivada) { const k = t.prazo.slice(0, 7); if (k < a && k >= somaMes(z, -17)) a = k; if (k > z && k <= somaMes(a, 17)) z = k; }
+  return [a, z];
+}
+const foraDoPeriodo = (c, s) => s.slice(0, 7) < c.inicio || s.slice(0, 7) > c.fim;
+const mesesDe = c => { const r = [], [a, z] = limites(c); for (let k = a; k <= z; k = somaMes(k, 1)) r.push(k); return r; };
 const posHoje = c => { const h = hoje(), k = h.slice(0, 7), i = mesesDe(c).indexOf(k); return i < 0 ? (k < c.inicio ? -1 : null) : i + (+h.slice(8) - 1) / +fimMes(k).slice(8); };
 function vTrilha(el, c) {
   const tds = ativas(), pr = tds.filter(t => t.tipo !== 'constante'), feitas = pr.filter(t => t.status === 'entregue').length;
   const eco = tds.reduce((s, t) => s + (t.economia || 0), 0), marco = (c.marcos || []).filter(m => m.data >= hoje()).sort((a, b) => a.data.localeCompare(b.data))[0];
   const ms = mesesDe(c).map(k => { const r = resumoMes(k), g = c.meses?.[k]; return { id: k, rot: Cap(nomeMes(k).slice(0, 3)), ano: k.slice(0, 4), tema: esc(g?.tema || ''), feitas: r.feitas, total: r.total, atraso: r.atraso, marcos: (c.marcos || []).filter(m => m.data.slice(0, 7) === k).map(m => esc(`${m.titulo} ${ddmm(m.data)}`)) }; });
   const jaTem = $('.mapa', el), mesma = jaTem && jaTem.dataset.c === c.id;
-  if (!mesma) el.innerHTML = '<section class="mapa"><div class="desenho"></div><div class="tit"></div><dl class="nums"></dl></section><section class="agora"></section><section class="guia"></section>';
+  if (!mesma) el.innerHTML = '<section class="mapa"><div class="desenho"></div><div class="tit"></div><dl class="nums"></dl><div class="aj"></div></section><section class="agora"></section><section class="guia"></section>';
   $('.mapa', el).dataset.c = c.id;
   Trilha.desenhar($('.desenho', el), ms, E.mes, posHoje(c), `Hoje, ${ddmm(hoje())}`, E.animar); E.animar = false;
   $('.tit', el).innerHTML = `<h1>${esc(c.nome)}</h1><p>${esc(c.sub || '')}</p>`;
+  $('.aj', el).innerHTML = admin() ? `<button class="bt leve" data-a="ajustes" data-id="cliente" aria-label="Ajustar esta consultoria">${ic('ajuste')}<span>Ajustar</span></button>` : '';
   $('.nums', el).innerHTML = `<div><dt>Entregas feitas</dt><dd>${feitas}<small> de ${pr.length}</small></dd></div><div><dt>Economia confirmada</dt><dd>${curto(eco)}</dd></div>${marco ? `<div title="${esc(marco.texto)}"><dt>${esc(marco.titulo)} em</dt><dd>${difDias(hoje(), marco.data)}<small> dias</small></dd></div>` : ''}`;
   $('.agora', el).innerHTML = blocoAgora(tds);
   $('.guia', el).innerHTML = blocoMes(c);
@@ -349,9 +364,10 @@ function filtradas() {
     && (!f.resp || (f.resp === '-' ? !t.resp?.length : t.resp?.includes(f.resp))) && (!b || (t.titulo + ' ' + t.entrega + ' ' + t.setor).toLowerCase().includes(b))).sort(ordem);
 }
 function vFluxo(el, c) {
+  if (E.f.setor && !c.setores.includes(E.f.setor)) E.f.setor = '';
   const ts = filtradas(), f = E.f, us = [...E.us.values()].filter(u => u.ativo);
   el.innerHTML = `<header class="cab"><h1>Fluxo</h1><div class="troca" role="group" aria-label="Forma de ver">${[['quadro', 'Quadro'], ['ordem', 'Ordem das tarefas']].map(([k, r]) => `<button data-a="modo" data-id="${k}" aria-pressed="${E.fluxo === k}">${r}</button>`).join('')}</div></header>`
-    + `<div class="filtros"><select id="fmes" data-m="mes" aria-label="Mês">${opcoes([['todos', 'O ano inteiro'], ...mesesDe(c).map(k => [k, `${Cap(nomeMes(k))} de ${k.slice(0, 4)}`])], f.mes || E.mes)}</select><select id="fsetor" data-m="setor" aria-label="Setor">${opcoes([['', 'Setor: todos'], ...c.setores.map(s => [s, s])], f.setor)}</select><select id="fresp" data-m="resp" aria-label="Responsável">${opcoes([['', 'Pessoa: todas'], [E.eu.id, 'Só as minhas'], ['-', 'Sem responsável'], ...us.filter(u => u.id !== E.eu.id).map(u => [u.id, u.nome])], f.resp)}</select><input id="fbusca" type="search" placeholder="Procurar tarefa" value="${esc(f.busca)}" aria-label="Procurar tarefa">${pode() ? `<button class="bt leve" data-a="nova">${ic('mais')}Nova tarefa</button>` : ''}</div>`
+    + `<div class="filtros"><select id="fmes" data-m="mes" aria-label="Mês">${opcoes([['todos', 'Todos os meses'], ...mesesDe(c).map(k => [k, `${Cap(nomeMes(k))} de ${k.slice(0, 4)}`])], f.mes || E.mes)}</select><select id="fsetor" data-m="setor" aria-label="Setor">${opcoes([['', 'Setor: todos'], ...c.setores.map(s => [s, s])], f.setor)}</select><select id="fresp" data-m="resp" aria-label="Responsável">${opcoes([['', 'Pessoa: todas'], [E.eu.id, 'Só as minhas'], ['-', 'Sem responsável'], ...us.filter(u => u.id !== E.eu.id).map(u => [u.id, u.nome])], f.resp)}</select><input id="fbusca" type="search" placeholder="Procurar tarefa" value="${esc(f.busca)}" aria-label="Procurar tarefa">${pode() ? `<button class="bt leve" data-a="nova">${ic('mais')}Nova tarefa</button>` : ''}</div>`
     + (E.fluxo === 'quadro' ? quadro(ts) : ordemTarefas(ts));
 }
 const quadro = ts => `<div class="quadro">${Object.entries(ST).map(([k, r]) => {
@@ -378,12 +394,12 @@ function ordemTarefas(ts) {
 
 // ------------------------------------------------------------------ Cronograma
 function vCronograma(el, c) {
-  const a = c.inicio + '-01', z = fimMes(c.fim), tot = difDias(a, z) + 1, pos = s => 100 * (difDias(a, s) + .5) / tot, ms = mesesDe(c), h = hoje(), g = new Map();
+  const lim = limites(c), a = lim[0] + '-01', z = fimMes(lim[1]), tot = difDias(a, z) + 1, pos = s => 100 * (difDias(a, s) + .5) / tot, ms = mesesDe(c), h = hoje(), g = new Map();
   for (const t of ativas().sort(ordem)) { const k = t.serie || t.id, f = g.get(t.frente) || new Map(); f.set(k, [...(f.get(k) || []), t]); g.set(t.frente, f); }
   const fr = [...new Set([...c.frentes, ...g.keys()])].filter(x => g.has(x)), rola = $('.gantt', el)?.scrollLeft;
   const cols = ms.map(k => `<i style="left:${100 * difDias(a, k + '-01') / tot}%"></i>`).join(''), dia = h >= a && h <= z ? `<u style="left:${pos(h)}%"></u>` : '';
   const nome = ts => ts.length > 1 && ts[0].serie === 'reuniao' ? 'Reunião de resultado' : ts[0].titulo;
-  el.innerHTML = `<header class="cab"><h1>Cronograma</h1><p>${pode() && !matchMedia('(pointer:coarse)').matches ? 'Clique num losango para abrir. Arraste para mudar a data.' : 'Toque num losango para abrir a tarefa e mudar a data.'}</p></header><div class="gantt"><div class="tab"><div class="lin tm"><span></span><div>${cols}${ms.map(k => `<button data-a="verMes" data-id="${k}" style="left:${100 * difDias(a, k + '-01') / tot}%;width:${100 * (difDias(k + '-01', fimMes(k)) + 1) / tot}%">${Cap(nomeMes(k).slice(0, 3))}${k.endsWith('-01') || k === c.inicio ? ` <small>${k.slice(0, 4)}</small>` : ''}</button>`).join('')}</div></div>`
+  el.innerHTML = `<header class="cab"><h1>Cronograma</h1><p>${pode() && !matchMedia('(pointer:coarse)').matches ? 'Clique num losango para abrir. Arraste para mudar a data.' : 'Toque num losango para abrir a tarefa e mudar a data.'}</p></header><div class="gantt"><div class="tab"><div class="lin tm"><span></span><div>${cols}${ms.map(k => `<button data-a="verMes" data-id="${k}" style="left:${100 * difDias(a, k + '-01') / tot}%;width:${100 * (difDias(k + '-01', fimMes(k)) + 1) / tot}%">${Cap(nomeMes(k).slice(0, 3))}${k.endsWith('-01') || k === lim[0] ? ` <small>${k.slice(0, 4)}</small>` : ''}</button>`).join('')}</div></div>`
     + fr.map(f => `<h2>${esc(f)}</h2>` + [...g.get(f).values()].map(ts => `<div class="lin"><button data-a="abrir" data-id="${(ts.find(t => t.status !== 'entregue') || ts[0]).id}">${esc(nome(ts))}<small>${esc(ts[0].setor)}</small></button><div>${cols}${dia}${ts.map(t => t.tipo === 'constante'
       ? `<button class="barra ${t.status}${atrasada(t) ? ' tarde' : ''}" style="left:${100 * difDias(a, t.prazo.slice(0, 7) + '-01') / tot}%;width:${100 * (difDias(t.prazo.slice(0, 7) + '-01', fimMes(t.prazo.slice(0, 7))) + 1) / tot}%" data-a="abrir" data-id="${t.id}" data-dica="${esc(`${t.titulo}|${Cap(nomeMes(t.prazo))} · ${ST[t.status]}`)}" aria-label="${esc(t.titulo)}, ${nomeMes(t.prazo)}, ${ST[t.status]}"></button>`
       : `<button class="los" style="left:${pos(t.prazo)}%" data-a="abrir" data-id="${t.id}" data-arr="${tot}" data-dica="${esc(`${t.titulo}|${quando(t)} · ${ST[t.status]}`)}" aria-label="${esc(t.titulo)}, ${quando(t)}, ${ST[t.status]}">${losango(t.status, atrasada(t))}</button>`).join('')}</div></div>`).join('')).join('')
@@ -394,11 +410,11 @@ function vCronograma(el, c) {
 
 // ------------------------------------------------------------------ Resultado
 function vResultado(el, c) {
-  const v = c.valores, p = c.previsto || {}, ms = mesesDe(c), tds = ativas(), conf = {};
+  const v = c.valores, p = c.previsto || {}, ms = mesesDe(c), noPrazo = ms.filter(k => k >= c.inicio && k <= c.fim), tds = ativas(), conf = {};
   for (const t of tds) if (t.economia) conf[t.prazo.slice(0, 7)] = (conf[t.prazo.slice(0, 7)] || 0) + t.economia;
-  const prev = k => p.classificacao_mes && k >= p.classificacao_desde ? p.classificacao_mes : 0, totP = ms.reduce((s, k) => s + prev(k), 0), totC = Object.values(conf).reduce((s, x) => s + x, 0);
+  const prev = k => p.classificacao_mes && k >= p.classificacao_desde && k <= c.fim ? p.classificacao_mes : 0, totP = ms.reduce((s, k) => s + prev(k), 0), totC = Object.values(conf).reduce((s, x) => s + x, 0);
   const feitas = tds.filter(t => t.status === 'entregue' && t.tipo !== 'constante').sort((a, b) => ordem(b, a));
-  const mesesCobr = v?.consultoria_desde ? ms.filter(k => k >= v.consultoria_desde).length : ms.length;
+  const mesesCobr = v?.consultoria_desde ? noPrazo.filter(k => k >= v.consultoria_desde).length : noPrazo.length;
   let h = '<header class="cab"><h1>Resultado</h1></header>';
   if (v) {
     const tot = (v.contabilidade || 0) + (v.consultoria || 0);
@@ -406,11 +422,11 @@ function vResultado(el, c) {
       + (tot ? `<div class="faixa" aria-hidden="true"><i style="flex:${v.contabilidade || 0}"></i><i class="oc" style="flex:${v.consultoria || 0}"></i></div>` : '') + `<p>${v.obs ? tx(v.obs) + ' ' : ''}${v.consultoria && v.consultoria_desde ? `Até ${nomeMes(c.fim)} de ${c.fim.slice(0, 4)}, a consultoria soma ${reais(v.consultoria * mesesCobr)} em ${mesesCobr} meses.` : ''}</p></section>`;
   }
   const max = Math.max(p.classificacao_mes || 0, ...Object.values(conf), 1000) * 1.12, extra = (p.classificacao_mes || 0) - (p.comum_mes || 0);
-  h += `<section class="eco"><header><h2>${totP ? `A classificação dos produtos deve economizar ${curto(totP)} até ${nomeMes(c.fim)} de ${c.fim.slice(0, 4)}` : 'Economia mês a mês'}</h2></header>`
-    + `<div class="par"><div><b>${curto(totC)}</b><small>já confirmado nas entregas</small></div>${extra > 0 ? `<div><b>${curto(extra)}</b><small>por mês acima de uma classificação comum</small></div>` : ''}${v?.consultoria && p.classificacao_mes ? `<div><b>${(p.classificacao_mes / v.consultoria).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} vezes</b><small>o valor mensal da consultoria, se a previsão se confirmar</small></div>` : ''}</div>`
-    + `<ul class="chaveg">${totP ? '<li><i class="b1"></i>Previsto com classificação comum</li><li><i class="b2"></i>Previsto a mais com a estratégica</li>' : ''}<li><i class="b3"></i>Confirmado</li></ul>`
-    + `<div class="barras">${ms.map(k => { const pv = prev(k), cm = Math.min(p.comum_mes || 0, pv), cf = conf[k] || 0; return `<div data-dica="${esc(`${Cap(nomeMes(k))} de ${k.slice(0, 4)}|Previsto ${reais(pv, 0)}${pv ? ` (comum ${reais(cm, 0)} + estratégica ${reais(pv - cm, 0)})` : ''}|Confirmado ${reais(cf, 0)}`)}" tabindex="0" aria-label="${Cap(nomeMes(k))}: previsto ${reais(pv, 0)}, confirmado ${reais(cf, 0)}"><div class="col"><span class="pv">${pv ? `<i class="b2" style="height:${100 * (pv - cm) / max}%"></i><i class="b1" style="height:${100 * cm / max}%"></i>` : ''}</span><span class="cf">${cf ? `<i class="b3" style="height:${100 * cf / max}%"></i>` : ''}</span></div><small>${Cap(nomeMes(k).slice(0, 3))}</small></div>`; }).join('')}</div>`
-    + `${p.nota ? `<p class="nota">${esc(p.nota)}</p>` : ''}${p.estudo_ano ? `<p class="nota">O estudo do ano inteiro previu ${curto(p.estudo_ano)} de economia em 2027. ${esc(p.estudo_nota || '')}</p>` : ''}`
+  h += `<section class="eco"><header><h2>${totP ? `A classificação dos produtos deve economizar ${curto(totP)} até ${nomeMes(c.fim)} de ${c.fim.slice(0, 4)}` : 'Economia mês a mês'}</h2>${admin() ? `<button class="bt leve" data-a="ajustes" data-id="previsao">${ic('lapis')}Editar</button>` : ''}</header>`
+    + `<div class="par"><div><b>${curto(totC)}</b><small>já confirmado nas entregas</small></div>${extra > 0 && p.comum_mes ? `<div><b>${curto(extra)}</b><small>por mês acima de uma classificação comum</small></div>` : ''}${v?.consultoria && p.classificacao_mes ? `<div><b>${(p.classificacao_mes / v.consultoria).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} vezes</b><small>o valor mensal da consultoria, se a previsão se confirmar</small></div>` : ''}</div>`
+    + `<ul class="chaveg">${!totP ? '' : p.comum_mes ? '<li><i class="b1"></i>Previsto com classificação comum</li><li><i class="b2"></i>Previsto a mais com a estratégica</li>' : '<li><i class="b2"></i>Previsto</li>'}<li><i class="b3"></i>Confirmado</li></ul>`
+    + `<div class="barras">${ms.map(k => { const pv = prev(k), cm = Math.min(p.comum_mes || 0, pv), cf = conf[k] || 0; return `<div data-dica="${esc(`${Cap(nomeMes(k))} de ${k.slice(0, 4)}|Previsto ${reais(pv, 0)}${pv && cm ? ` (comum ${reais(cm, 0)} + estratégica ${reais(pv - cm, 0)})` : ''}|Confirmado ${reais(cf, 0)}`)}" tabindex="0" aria-label="${Cap(nomeMes(k))}: previsto ${reais(pv, 0)}, confirmado ${reais(cf, 0)}"><div class="col"><span class="pv">${pv ? `<i class="b2" style="height:${100 * (pv - cm) / max}%"></i>${cm ? `<i class="b1" style="height:${100 * cm / max}%"></i>` : ''}` : ''}</span><span class="cf">${cf ? `<i class="b3" style="height:${100 * cf / max}%"></i>` : ''}</span></div><small>${Cap(nomeMes(k).slice(0, 3))}</small></div>`; }).join('')}</div>`
+    + `${p.nota ? `<p class="nota">${tx(p.nota)}</p>` : ''}${p.estudo_ano ? `<p class="nota">O estudo do ano inteiro previu ${curto(p.estudo_ano)} de economia em 2027. ${tx(p.estudo_nota || '')}</p>` : ''}`
     + `<details><summary>Ver em tabela</summary><div class="rola"><table><thead><tr><th>Mês</th><th>Previsto</th><th>Confirmado</th></tr></thead><tbody>${ms.map(k => `<tr><td>${Cap(nomeMes(k))} de ${k.slice(0, 4)}</td><td>${reais(prev(k))}</td><td>${reais(conf[k] || 0)}</td></tr>`).join('')}<tr><td>Total</td><td>${reais(totP)}</td><td>${reais(totC)}</td></tr></tbody></table></div></details></section>`
     + `<section><header class="hs"><h2>O que já foi entregue</h2><span>${feitas.length}</span></header><div class="linhas">${feitas.map(t => linha(t) + (t.link ? `<a class="arq" href="${esc(t.link)}" target="_blank" rel="noopener noreferrer">${ic('fora')}Abrir o arquivo: ${esc(t.titulo)}</a>` : '')).join('') || '<p class="vazio">Quando uma tarefa for marcada como entregue, ela aparece aqui com o arquivo e a economia.</p>'}</div></section>`;
   el.innerHTML = h;
@@ -466,7 +482,7 @@ function gaveta() {
     + (t.arquivada ? '<p class="nota">Tarefa arquivada.</p>' : '')
     + `<div class="sts" role="group" aria-label="Situação">${Object.entries(ST).map(([k, r]) => `<button data-a="st" data-id="${t.id}" data-st="${k}" aria-pressed="${t.status === k}" ${ed}>${losango(k)}${r}</button>`).join('')}</div>`
     + (pr.length && t.status !== 'entregue' ? `<p class="bloq">${ic('trava')}<span>Antes precisa terminar: ${pr.map(x => `<button class="lig" data-a="abrir" data-id="${x.id}">${esc(x.titulo)}</button>`).join(', ')}</span></p>` : '')
-    + `<div class="dupla">${campo('Prazo', `<input id="g-prazo" type="date" data-k="prazo" value="${t.prazo}" ${ed}>`, `${Cap(DIA[dt(t.prazo).getDay()])}, ${falta(t)}${f && t.status !== 'entregue' ? `. ${f}` : ''}`)}${campo('Período', `<select id="g-turno" data-k="turno" ${ed}>${opcoes([['', 'Qualquer hora'], ['manha', 'De manhã'], ['tarde', 'À tarde']], t.turno || '')}</select>`)}</div>`
+    + `<div class="dupla">${campo('Prazo', `<input id="g-prazo" type="date" data-k="prazo" value="${t.prazo}" ${ed}>`, `${Cap(DIA[dt(t.prazo).getDay()])}, ${falta(t)}${f && t.status !== 'entregue' ? `. ${f}` : ''}${foraDoPeriodo(c, t.prazo) ? '. Fora do período da consultoria' : ''}`)}${campo('Período', `<select id="g-turno" data-k="turno" ${ed}>${opcoes([['', 'Qualquer hora'], ['manha', 'De manhã'], ['tarde', 'À tarde']], t.turno || '')}</select>`)}</div>`
     + (px ? `<div class="serie"><span>Mudar também as próximas ${irmas}?</span><button class="bt" data-a="naoProx">Só esta</button><button class="bt forte" data-a="simProx">Mudar todas</button></div>` : '')
     + `<fieldset class="campo" ${ed}><legend>Responsáveis</legend><div class="pess">${us.map(u => `<button type="button" data-a="resp" data-id="${u.id}" aria-pressed="${!!t.resp?.includes(u.id)}">${cara(u.id)}${esc(u.nome)}</button>`).join('')}${admin() ? `<button type="button" class="ad" data-a="novaPessoa">${ic('mais')}Cadastrar pessoa</button>` : ''}</div></fieldset>`
     + `<div class="dupla">${campo('Setor', `<select id="g-setor" data-k="setor" ${ed}>${opcoes([...new Set([...c.setores, t.setor])].filter(Boolean).map(s => [s, s]), t.setor)}</select>`)}${campo('Frente', `<select id="g-frente" data-k="frente" ${ed}>${opcoes([...new Set([...c.frentes, t.frente])].filter(Boolean).map(s => [s, s]), t.frente)}</select>`)}</div>`
@@ -504,7 +520,7 @@ const depoisDe = (id, novo) => salvar(id, novo).then(() => { const t = tarefa(id
 const numero = s => { s = String(s).replace(/[^\d,.]/g, ''); if (!s) return null; if (s.includes(',')) s = s.replace(/\./g, '').replace(',', '.'); else if (/^\d{1,3}(\.\d{3})+$/.test(s)) s = s.replace(/\./g, ''); const n = Number(s); return isFinite(n) ? n : NaN; };
 async function copiar(t, msg) { try { await navigator.clipboard.writeText(t); aviso(msg || 'Copiado.'); } catch { aviso('Não consegui copiar. Selecione o texto e copie.', null, true); } }
 const mostrarConvite = (nome, link) => janela(`<h2>Convite de ${esc(nome)}</h2><p>Mande este link só para ${esc(nome)}. A pessoa abre, cria a própria senha e entra. Vale 7 dias e funciona uma vez.</p>${campo('Link do convite', `<textarea id="linkc" rows="3" readonly>${esc(link)}</textarea>`)}<div class="botoes"><button type="button" class="bt" data-a="fechar">Fechar</button><button type="button" class="bt forte" data-a="copiar" data-txt="${esc(link)}" autofocus>${ic('copia')}Copiar o link</button></div>`);
-const formPessoa = u => `${campo('Nome', `<input name="nome" id="u-nome" value="${esc(u?.nome || '')}" required ${u ? '' : 'autofocus'}>`)}${u ? '' : campo('Usuário para entrar', '<input name="login" id="u-login" autocapitalize="none" spellcheck="false" required>', 'Letras minúsculas, sem espaço. Exemplo: ana.silva')}<div class="dupla">${campo('Setor', `<select name="setor" id="u-setor">${opcoes([['', 'Sem setor'], ...[...new Set([...E.cons.values()].flatMap(c => c.setores))].map(s => [s, s])], u?.setor || '')}</select>`)}${campo('Acesso', `<select name="perfil" id="u-perfil">${opcoes(Object.entries(PERFIL), u?.perfil || 'equipe')}</select>`)}</div><label class="marca-op"><input type="checkbox" name="valores" ${u?.valores ? 'checked' : ''}><span>Pode ver os valores fechados</span></label>`;
+const formPessoa = u => `${campo('Nome', `<input name="nome" id="u-nome" value="${esc(u?.nome || '')}" required ${u ? '' : 'autofocus'}>`)}${u ? '' : campo('Usuário para entrar', '<input name="login" id="u-login" autocapitalize="none" spellcheck="false" required>', 'Letras minúsculas, sem espaço. Exemplo: ana.silva')}<div class="dupla">${campo('Setor', `<select name="setor" id="u-setor">${opcoes([['', 'Sem setor'], ...[...new Set([...[...E.cons.values()].flatMap(c => c.setores), u?.setor].filter(Boolean))].map(s => [s, s])], u?.setor || '')}</select>`)}${campo('Acesso', `<select name="perfil" id="u-perfil">${opcoes(Object.entries(PERFIL), u?.perfil || 'equipe')}</select>`)}</div><label class="marca-op"><input type="checkbox" name="valores" ${u?.valores ? 'checked' : ''}><span>Pode ver os valores fechados</span></label>`;
 const numCampo = (n, r, v) => campo(r, `<input name="${n}" id="v-${n}" inputmode="decimal" value="${v ? Number(v).toLocaleString('pt-BR', { minimumFractionDigits: 2 }) : ''}" placeholder="0,00">`);
 const leValores = d => { const v = { contabilidade: numero(d.contabilidade), consultoria: numero(d.consultoria), consultoria_desde: d.consultoria_desde || '', fechado_em: d.fechado_em || '', obs: d.obs || '' }; if (Number.isNaN(v.contabilidade) || Number.isNaN(v.consultoria)) throw { aviso: 'Confira os valores digitados.' }; return v; };
 const linhasT = ls => (ls || []).map(x => x.t).join('\n');
@@ -519,7 +535,7 @@ const AC = {
   modo: b => { E.fluxo = b.dataset.id; desenhar(); },
   st: b => salvar(b.dataset.id, { status: b.dataset.st }),
   menuSt: b => { const t = tarefa(b.dataset.id); if (!pode()) return ir({ tarefa: t.id }); menu(b, Object.entries(ST).map(([k, r]) => ({ r, ic: losango(k), sel: t.status === k, f: () => salvar(t.id, { status: k }) }))); },
-  menuEu: b => menu(b, [{ r: 'Consultorias', f: () => { location.hash = '#/consultorias'; } }, { r: 'Equipe', f: () => { location.hash = '#/equipe'; } }, { r: 'Trocar minha senha', f: trocarSenha }, { r: 'Sair', f: () => sair() }]),
+  menuEu: b => menu(b, [{ r: 'Consultorias', f: () => { location.hash = '#/consultorias'; } }, { r: 'Equipe', f: () => { location.hash = '#/equipe'; } }, ...(admin() && E.cons.get(E.c) ? [{ r: 'Ajustar esta consultoria', f: () => AC.ajustes({ dataset: { id: 'cliente' } }) }] : []), { r: 'Trocar minha senha', f: trocarSenha }, { r: 'Sair', f: () => sair() }]),
   resp: b => { const t = tarefa(E.tarefa), r = t.resp || []; depoisDe(t.id, { resp: r.includes(b.dataset.id) ? r.filter(x => x !== b.dataset.id) : [...r, b.dataset.id] }); },
   tiraPasso: b => { const t = tarefa(E.tarefa); salvar(t.id, { passos: t.passos.filter((_, i) => i !== +b.dataset.i) }); },
   tiraDep: b => { const t = tarefa(E.tarefa); salvar(t.id, { dep: t.dep.filter(x => x !== b.dataset.id) }); },
@@ -535,7 +551,7 @@ const AC = {
     janela(`<h2>Nova tarefa</h2>${campo('O que precisa ser feito', '<input name="titulo" id="n-titulo" maxlength="160" required autofocus>')}<div class="dupla">${campo('Prazo', `<input type="date" name="prazo" id="n-prazo" value="${m === h.slice(0, 7) ? h : fimMes(m)}" required>`)}${campo('Setor', `<select name="setor" id="n-setor">${opcoes(c.setores.map(s => [s, s]), E.eu.setor)}</select>`)}</div>${campo('Frente', `<select name="frente" id="n-frente">${opcoes(c.frentes.map(s => [s, s]))}</select>`)}${campo('O que fica pronto', '<textarea name="entrega" id="n-entrega" rows="2" maxlength="600"></textarea>')}<div class="botoes"><button type="button" class="bt" data-a="fechar">Cancelar</button><button class="bt forte">Criar tarefa</button></div>`, async d => {
       if (!d.titulo.trim()) throw { aviso: 'Escreva o nome da tarefa.' };
       if (!d.prazo) throw { aviso: 'Escolha o prazo.' };
-      const r = await enviar(() => api('tarefaCriar', { c: E.c, tarefa: d })); juntar(r); ir({ tarefa: r.tarefas[0].id, mes: d.prazo.slice(0, 7) >= c.inicio && d.prazo.slice(0, 7) <= c.fim ? d.prazo.slice(0, 7) : E.mes }); return true;
+      const r = await enviar(() => api('tarefaCriar', { c: E.c, tarefa: d })); juntar(r); ir({ tarefa: r.tarefas[0].id, mes: d.prazo.slice(0, 7) }); return true;
     });
   },
   editarMes: () => {
@@ -549,6 +565,43 @@ const AC = {
     janela(`<h2>Valores fechados</h2><div class="dupla">${numCampo('contabilidade', 'Contabilidade por mês', v.contabilidade)}${numCampo('consultoria', 'Consultoria por mês', v.consultoria)}</div><div class="dupla">${campo('Consultoria começa em', `<input type="month" name="consultoria_desde" id="v-desde" value="${esc(v.consultoria_desde || '')}">`)}${campo('Fechado em', `<input type="date" name="fechado_em" id="v-fech" value="${esc(v.fechado_em || '')}">`)}</div>${campo('Observação', `<textarea name="obs" id="v-obs" rows="2" maxlength="300">${esc(v.obs || '')}</textarea>`)}<div class="botoes"><button type="button" class="bt" data-a="fechar">Cancelar</button><button class="bt forte">Salvar valores</button></div>`,
       async d => { await consSalvar(E.c, { valores: leValores(d) }, true); return true; });
   },
+  ajustes: b => {
+    const c = E.cons.get(E.c), p = c.previsto || {}, ini = b.dataset.id || 'cliente', reg = { cliente: 'Cliente', marcos: 'Marcos', setores: 'Setores', frentes: 'Frentes', previsao: 'Previsão' };
+    const usa = (campo, s) => ativas().filter(t => t[campo] === s).length, parte = (k, h) => `<section data-parte="${k}" ${k === ini ? '' : 'hidden'}>${h}</section>`;
+    const lista = (tipo, campo, ls, um) => `<div class="lis" data-tipo="${tipo}">${ls.map(s => linhaItem(s, usa(campo, s), um)).join('')}</div><button type="button" class="bt leve" data-a="maisItem" data-id="${tipo}">${ic('mais')}Acrescentar ${um}</button>`;
+    janela(`<h2>Ajustar ${esc(c.nome)}</h2><div class="troca" role="group" aria-label="O que ajustar">${Object.entries(reg).map(([k, r]) => `<button type="button" data-a="parte" data-id="${k}" aria-pressed="${k === ini}">${r}</button>`).join('')}</div>`
+      + parte('cliente', `${campo('Nome do cliente', `<input name="nome" id="a-nome" maxlength="160" value="${esc(c.nome)}">`)}${campo('Descrição curta', `<input name="sub" id="a-sub" maxlength="160" value="${esc(c.sub || '')}">`)}<div class="dupla">${campo('Começa em', `<input type="month" name="inicio" id="a-ini" value="${c.inicio}">`)}${campo('Termina em', `<input type="month" name="fim" id="a-fim" value="${c.fim}">`)}</div><p class="nota">Mudar o período não mexe no prazo das tarefas. O máximo é 18 meses.</p><button type="button" class="bt leve" data-a="arquivaCons">${ic('lixo')}Arquivar consultoria</button>`)
+      + parte('marcos', `<p class="nota">Datas que aparecem na trilha. O próximo marco também vira a contagem de dias.</p><div class="lis" data-tipo="marcos">${(c.marcos || []).map(linhaMarco).join('')}</div><button type="button" class="bt leve" data-a="maisItem" data-id="marcos">${ic('mais')}Acrescentar marco</button>`)
+      + parte('setores', `<p class="nota">Ao mudar o nome, as tarefas do setor mudam junto. Só dá para tirar um setor sem tarefas.</p>${lista('setores', 'setor', c.setores, 'setor')}`)
+      + parte('frentes', `<p class="nota">São os grupos do cronograma. Ao mudar o nome, as tarefas mudam junto. Só dá para tirar uma frente sem tarefas.</p>${lista('frentes', 'frente', c.frentes, 'frente')}`)
+      + parte('previsao', `<div class="dupla">${numCampo('classificacao_mes', 'Economia prevista por mês', p.classificacao_mes)}${numCampo('comum_mes', 'Quanto viria de uma classificação comum', p.comum_mes)}</div><div class="dupla">${campo('Vale a partir de', `<input type="month" name="classificacao_desde" id="a-desde" value="${esc(p.classificacao_desde || '')}">`)}${numCampo('estudo_ano', 'Economia do estudo no ano', p.estudo_ano)}</div>${campo('De onde vem a previsão', `<textarea name="nota" id="a-nota" rows="2" maxlength="400">${esc(p.nota || '')}</textarea>`)}${campo('Observação sobre o estudo', `<textarea name="estudo_nota" id="a-enota" rows="2" maxlength="400">${esc(p.estudo_nota || '')}</textarea>`)}`)
+      + `<div class="botoes"><button type="button" class="bt" data-a="fechar">Cancelar</button><button class="bt forte">Salvar ajustes</button></div>`, async (d, f) => {
+      const mud = {}, dif = (x, y) => JSON.stringify(x) !== JSON.stringify(y), itens = t => $$(`[data-tipo=${t}] .li`, f);
+      if (d.nome.trim() !== c.nome) mud.nome = d.nome.trim();
+      if (d.sub.trim() !== (c.sub || '')) mud.sub = d.sub.trim();
+      if (d.inicio !== c.inicio || d.fim !== c.fim) mud.periodo = { inicio: d.inicio, fim: d.fim };
+      for (const k of ['setores', 'frentes']) {
+        const ls = itens(k).map(l => ({ de: l.dataset.de || null, nome: $('input', l).value.trim() })).filter(x => x.de || x.nome);
+        if (dif(ls.map(x => [x.de, x.nome]), c[k].map(s => [s, s]))) mud[k] = ls;
+      }
+      const mk = itens('marcos').map(l => { const [dia, tit, obs] = $$('input', l).map(i => i.value.trim()); return { data: dia, titulo: tit, texto: obs, ...(l.dataset.so ? { so: true } : {}) }; }).filter(m => m.data || m.titulo);
+      const so = m => [m.data, m.titulo, m.texto || '', !!m.so];
+      if (dif(mk.map(so), (c.marcos || []).map(so))) {
+        const x = mk.find(m => !m.data || !m.titulo); if (x) throw { aviso: 'Preencha a data e o nome de cada marco.' };
+        const y = mk.find(m => m.data.slice(0, 7) < d.inicio || m.data.slice(0, 7) > d.fim); if (y) throw { aviso: `O marco “${y.titulo}” fica fora do período da consultoria.` };
+        mud.marcos = mk;
+      }
+      const pv = { classificacao_mes: numero(d.classificacao_mes), comum_mes: numero(d.comum_mes), classificacao_desde: d.classificacao_desde, nota: d.nota.trim(), estudo_ano: numero(d.estudo_ano), estudo_nota: d.estudo_nota.trim() };
+      if ([pv.classificacao_mes, pv.comum_mes, pv.estudo_ano].some(Number.isNaN)) throw { aviso: 'Confira os valores da previsão.' };
+      if (Object.keys(pv).some(k => (pv[k] || '') !== (p[k] || ''))) mud.previsto = pv;
+      if (Object.keys(mud).length) await consSalvar(c.id, mud, true, c.rev);
+      return true;
+    }, true);
+  },
+  parte: b => { $$('#janela [data-a=parte]').forEach(x => x.setAttribute('aria-pressed', x === b)); $$('#janela [data-parte]').forEach(x => { x.hidden = x.dataset.parte !== b.dataset.id; }); $$('#janela textarea').forEach(cresce); },
+  maisItem: b => { const t = b.dataset.id, l = $(`#janela [data-tipo=${t}]`); l.insertAdjacentHTML('beforeend', t === 'marcos' ? linhaMarco({}) : linhaItem('', 0, t === 'setores' ? 'setor' : 'frente')); $('input', l.lastElementChild).focus(); },
+  tiraItem: b => b.closest('.li').remove(),
+  arquivaCons: () => { const id = E.c; $('#janela').close(); E.c = null; guarda.por('c', null); location.hash = '#/consultorias'; consSalvar(id, { arquivada: true }); },
   novaPessoa: () => janela(`<h2>Cadastrar pessoa</h2>${formPessoa()}<div class="botoes"><button type="button" class="bt" data-a="fechar">Cancelar</button><button class="bt forte">Gerar convite</button></div>`, async d => {
     const r = await enviar(() => api('usuarioCriar', { nome: d.nome, login: d.login, setor: d.setor, perfil: d.perfil, valores: !!d.valores })); juntar(r); desenhar(); mostrarConvite(d.nome, r.convite);
   }),
@@ -569,8 +622,10 @@ const AC = {
     });
   },
 };
-async function consSalvar(id, mud, relanca) {
-  try { juntar(await enviar(() => api('consultoriaSalvar', { id, mud }))); desenhar(); aviso('Salvo.'); } catch (e) { if (relanca) throw e; aviso(e.aviso, null, true); }
+const linhaItem = (s, n, um) => `<div class="li" data-de="${esc(s)}"><input maxlength="60" value="${esc(s)}" aria-label="Nome: ${um}" placeholder="Nome"><span>${n ? `${n} tarefa${n > 1 ? 's' : ''}` : 'sem tarefas'}</span><button type="button" data-a="tiraItem" aria-label="Tirar ${esc(s || um)}" ${n ? 'disabled title="Passe as tarefas para outro item antes de tirar"' : ''}>${ic('x')}</button></div>`;
+const linhaMarco = m => `<div class="li marco" data-so="${m.so ? 1 : ''}"><input type="date" value="${esc(m.data || '')}" aria-label="Data do marco"><input maxlength="22" value="${esc(m.titulo || '')}" placeholder="Nome do marco" aria-label="Nome do marco"><input maxlength="200" value="${esc(m.texto || '')}" placeholder="Observação (opcional)" aria-label="Observação do marco"><button type="button" data-a="tiraItem" aria-label="Tirar este marco">${ic('x')}</button></div>`;
+async function consSalvar(id, mud, relanca, rev) {
+  try { juntar(await enviar(() => api('consultoriaSalvar', { id, mud, rev }))); desenhar(); aviso('Salvo.'); } catch (e) { if (relanca) throw e; aviso(e.aviso, null, true); }
 }
 function trocarSenha() {
   janela(`<h2>Trocar minha senha</h2>${campo('Senha atual', '<input type="password" name="atual" id="t-atual" autocomplete="current-password" autofocus>')}${campo('Senha nova', '<input type="password" name="nova" id="t-nova" autocomplete="new-password">', 'Pelo menos 8 caracteres.')}${campo('Repita a senha nova', '<input type="password" name="nova2" id="t-nova2" autocomplete="new-password">')}<div class="botoes"><button type="button" class="bt" data-a="fechar">Cancelar</button><button class="bt forte">Trocar senha</button></div>`, async d => {

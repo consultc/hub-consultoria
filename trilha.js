@@ -4,6 +4,8 @@ const Trilha = (() => {
   const NS = 'http://www.w3.org/2000/svg';
   const ZIG = [.55, -.45, .4, -.7, .3, -.5, .7, -.35, .45, -.7, .35, -.55, .2];
 
+  const zig = i => ZIG[i < ZIG.length ? i : i % 12]; // depois do 13º mês continua alternando em cima e embaixo
+
   // curva suave que passa por todos os pontos
   function curva(p) {
     let d = `M${p[0].x} ${p[0].y}`;
@@ -48,7 +50,7 @@ const Trilha = (() => {
     if (pe) ms.forEach((_, i) => P.push({ x: 44 + (i % 2 ? 62 : 0) + (i % 3) * 7, y: 214 + i * 84 }));
     else {
       const m = 84, passo = (W - 2 * m) / (n - 1);
-      ms.forEach((_, i) => P.push({ x: m + i * passo, y: H * .7 - (H * .33) * i / (n - 1) + ZIG[i % ZIG.length] * 62 }));
+      ms.forEach((_, i) => P.push({ x: m + i * passo, y: H * .7 - (H * .33) * i / (n - 1) + zig(i) * 62 }));
     }
     const ini = pe ? { x: P[0].x + 12, y: P[0].y - 32 } : { x: -30, y: P[0].y + 34 };
     const u = P[n - 1], fim = pe ? { x: u.x + 26, y: u.y + 70 } : { x: W + 30, y: u.y - 46 };
@@ -65,7 +67,7 @@ const Trilha = (() => {
       lh = Math.min(total, comp[i] + (prox - comp[i]) * Math.min(1, hoje - i));
       ph = med.getPointAtLength(lh);
     }
-    const lado = i => pe ? 'dir' : (ZIG[i % ZIG.length] > 0 ? 'baixo' : 'cima');
+    const lado = i => pe ? 'dir' : (zig(i) > 0 ? 'baixo' : 'cima');
     const est = ms.map((m, i) => {
       const p = P[i], f = m.total ? m.feitas / m.total : 0, cheio = f >= 1;
       const t = 11, y0 = t - 2 * t * f;
