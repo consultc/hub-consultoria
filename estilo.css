@@ -1,5 +1,5 @@
 /* Hub da Consultoria: preto Axia, linhas finas, losangos; o dourado do logo Canella marca só o "agora". */
-:root{color-scheme:dark;--f:#0a0a0a;--p1:#111110;--p2:#181817;--p3:#222120;--l:#2a2928;--l2:#3d3b39;--t:#faf8f5;--t2:#b9b5af;--t3:#8f8b85;--o:#c9a46a;--o2:#e2c491;--r:#f0906f;--ser:"Cormorant Garamond",Georgia,serif;--g:clamp(16px,4vw,56px)}
+:root{color-scheme:dark;--f:#0a0a0a;--p1:#111110;--p2:#181817;--p3:#222120;--l:#2a2928;--l2:#3d3b39;--t:#faf8f5;--t2:#b9b5af;--t3:#8f8b85;--o:#c9a46a;--o2:#e2c491;--r:#f0906f;--ser:"Cormorant Garamond",Georgia,serif;--g:max(clamp(16px,4vw,56px),calc((100vw - 1560px)/2))}
 *{box-sizing:border-box;min-width:0}
 html{background:var(--f);scroll-padding-top:84px;-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--f);color:var(--t);font:400 15px/1.5 Manrope,system-ui,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
@@ -43,7 +43,7 @@ input[type=checkbox]{appearance:none;width:20px;height:20px;margin:1px 0 0;borde
 .n{display:inline-grid;place-items:center;min-width:19px;height:19px;padding:0 5px;margin-left:7px;border-radius:99px;background:var(--o);color:#0a0a0a;font:600 11px/1 Manrope}
 #selo{font-size:13px;color:var(--t3);white-space:nowrap;width:92px;text-align:right}#selo.off{color:var(--r)}#selo.ind{color:var(--o2)}
 .eu,.cara{display:grid;place-items:center;flex:none;border-radius:50%;background:var(--p3);border:1px solid var(--l2);font-weight:600}.eu{width:40px;height:40px;font-size:13px}.cara{width:28px;height:28px;font-size:10.5px;letter-spacing:.02em}.cara.g{width:52px;height:52px;font-size:16px}.caras{display:flex}.caras .cara+.cara{margin-left:-8px}
-#corpo{outline:0;padding-bottom:96px}#corpo:not(.v-trilha){padding:0 var(--g) 96px;max-width:1440px;margin:0 auto}
+#corpo{outline:0;padding-bottom:96px}#corpo:not(.v-trilha){padding:0 var(--g) 96px}
 
 /* trilha */
 .mapa{position:relative;overflow:hidden;background:radial-gradient(60% 80% at 88% 8%,#25231f,transparent 70%),radial-gradient(60% 70% at 12% 88%,#191817,transparent 72%),var(--f);border-bottom:1px solid var(--l)}
@@ -62,7 +62,7 @@ input[type=checkbox]{appearance:none;width:20px;height:20px;margin:1px 0 0;borde
 .hoje span{position:absolute;white-space:nowrap;transform:translateX(-50%);background:var(--o);color:#0a0a0a;font-weight:600;font-size:12.5px;padding:3px 10px;border-radius:99px}.hoje.baixo span{top:20px}.hoje.cima span{bottom:20px}.hoje.esq span,.hoje.dir span{top:-12px;transform:none}.hoje.dir span{left:18px}.hoje.esq span{right:18px}
 
 /* agora */
-.agora,.guia{padding:44px var(--g) 0;max-width:1440px;margin:0 auto}.agora>h2,.contrato h2,.eco h2,.hs h2{font-weight:400;font-size:24px;letter-spacing:-.015em;line-height:1.2}
+.agora,.guia{padding:44px var(--g) 0}.agora>h2,.contrato h2,.eco h2,.hs h2{font-weight:400;font-size:24px;letter-spacing:-.015em;line-height:1.2}
 .cartoes{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr));gap:14px;margin-top:18px}
 .cartoes article{background:var(--p1);border:1px solid var(--l);border-radius:16px;padding:18px 18px 10px}.cartoes article.perto{border-color:#6b5636}.cartoes article.tarde{border-color:#7a4636}
 .cartoes header{display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:0 4px 8px}.cartoes h3{font-weight:500;font-size:16px}.cartoes header span{font-size:13px;color:var(--t2)}.perto header span{color:var(--o2)}.tarde header span{color:var(--r)}
