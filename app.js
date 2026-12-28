@@ -329,8 +329,10 @@ function vTrilha(el, c) {
   $('.agora', el).innerHTML = blocoAgora(tds);
   $('.guia', el).innerHTML = blocoMes(c);
 }
+// ainda não começou, mas vence em até 7 dias e nada a segura
+const venceLogo = t => t.status === 'fazer' && difDias(hoje(), t.prazo) <= 7 && !presas(t).length;
 function blocoAgora(tds) {
-  const vivos = tds.filter(t => t.tipo !== 'constante' && (atrasada(t) || t.status === 'andamento' || t.status === 'conferencia')), g = new Map();
+  const vivos = tds.filter(t => t.tipo !== 'constante' && (atrasada(t) || t.status === 'andamento' || t.status === 'conferencia' || venceLogo(t))), g = new Map();
   for (const t of vivos.sort(ordem)) g.set(t.setor, [...(g.get(t.setor) || []), t]);
   if (!g.size) {
     const px = tds.filter(t => t.status === 'fazer' && t.tipo !== 'constante').sort(ordem).slice(0, 3);
@@ -338,7 +340,7 @@ function blocoAgora(tds) {
   }
   return `<h2>Agora</h2><div class="cartoes">${[...g].map(([s, ts]) => {
     const p = ts[0], n = difDias(hoje(), p.prazo);
-    return `<article class="${n < 0 ? 'tarde' : n <= 2 ? 'perto' : ''}"><header><h3>${esc(s)}</h3><span>${falta(p)}</span></header>${ts.map(t => `<div class="mini">${botSt(t)}<button data-a="abrir" data-id="${t.id}"><b>${esc(t.titulo)}</b><small>${quando(t)}${presas(t).length ? ` · espera ${esc(min1(presas(t)[0].titulo))}` : ''}</small></button>${caras(t)}</div>`).join('')}</article>`;
+    return `<article class="${n < 0 ? 'tarde' : n <= 2 ? 'perto' : ''}"><header><h3>${esc(s)}</h3><span>${falta(p)}</span></header>${ts.map(t => `<div class="mini">${botSt(t)}<button data-a="abrir" data-id="${t.id}"><b>${esc(t.titulo)}</b><small>${quando(t)}${t.status === 'fazer' ? ' · ainda não começou' : ''}${presas(t).length ? ` · espera ${esc(min1(presas(t)[0].titulo))}` : ''}</small></button>${caras(t)}</div>`).join('')}</article>`;
   }).join('')}</div>`;
 }
 function linha(t) {
