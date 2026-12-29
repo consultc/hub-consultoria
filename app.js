@@ -598,7 +598,7 @@ const AC = {
   modo: b => { E.fluxo = b.dataset.id; desenhar(); },
   st: b => salvar(b.dataset.id, { status: b.dataset.st }),
   menuSt: b => { const t = tarefa(b.dataset.id); if (!pode()) return ir({ tarefa: t.id }); menu(b, Object.entries(ST).map(([k, r]) => ({ r, ic: losango(k), sel: t.status === k, f: () => salvar(t.id, { status: k }) }))); },
-  menuEu: b => menu(b, [{ r: 'Consultorias', f: () => { location.hash = '#/consultorias'; } }, { r: 'Equipe', f: () => { location.hash = '#/equipe'; } }, ...(admin() && E.cons.get(E.c) ? [{ r: 'Ajustar esta consultoria', f: () => AC.ajustes({ dataset: { id: 'cliente' } }) }] : []), { r: 'Trocar minha senha', f: trocarSenha }, { r: 'Sair', f: () => sair() }]),
+  menuEu: b => menu(b, [{ r: 'Consultorias', f: () => { location.hash = '#/consultorias'; } }, { r: 'Equipe', f: () => { location.hash = '#/equipe'; } }, ...(admin() && E.cons.get(E.c) ? [{ r: 'Ajustar esta consultoria', f: () => AC.ajustes({ dataset: { id: 'cliente' } }) }] : []), ...(admin() ? [{ r: 'Todos os hubs', f: () => { location.href = '../hub-estrategia/'; } }] : []), { r: 'Trocar minha senha', f: trocarSenha }, { r: 'Sair', f: () => sair() }]),
   resp: b => { const t = tarefa(E.tarefa), r = t.resp || []; depoisDe(t.id, { resp: r.includes(b.dataset.id) ? r.filter(x => x !== b.dataset.id) : [...r, b.dataset.id] }); },
   tiraPasso: b => { const t = tarefa(E.tarefa); salvar(t.id, { passos: t.passos.filter((_, i) => i !== +b.dataset.i) }); },
   tiraDep: b => { const t = tarefa(E.tarefa); salvar(t.id, { dep: t.dep.filter(x => x !== b.dataset.id) }); },
